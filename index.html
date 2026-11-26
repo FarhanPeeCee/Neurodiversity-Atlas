@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neurodiversity Policy Atlas</title>
+<style>
+:root{
+  --surface:#faf9f7; --panel:#fff; --ink:#1c1d1f; --ink2:#5b5f63; --ink3:#8a8f94;
+  --rule:#e3e0da; --none:#e8e6e1; --focus:#1c1d1f;
+  --c1:#007a52; --c2:#45b483; --c3:#dfa021; --c4:#c2401f; --c5:#8a8f98;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--ink);
+  font:15px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased}
+header{padding:28px 24px 0;max-width:1340px;margin:0 auto}
+h1{margin:0;font-size:25px;letter-spacing:-.02em;font-weight:650}
+.sub{margin:.45em 0 0;color:var(--ink2);max-width:62ch;font-size:14px}
+.views{display:flex;gap:4px;flex-wrap:wrap;padding:18px 24px 0;max-width:1340px;margin:0 auto}
+.views button{font:inherit;font-size:13px;padding:7px 14px;border:1px solid var(--rule);
+  background:transparent;color:var(--ink2);border-radius:999px;cursor:pointer}
+.views button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:22px;
+  padding:16px 24px 24px;max-width:1340px;margin:0 auto;align-items:start}
+@media(max-width:940px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:12px}
+.toolbar{display:flex;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+#search{flex:1;min-width:150px;font:inherit;font-size:13px;padding:7px 10px;
+  border:1px solid var(--rule);border-radius:8px;background:var(--surface);color:var(--ink)}
+.toolbar button{font:inherit;font-size:13px;padding:7px 12px;border:1px solid var(--rule);
+  background:transparent;border-radius:8px;cursor:pointer;color:var(--ink2)}
+.toolbar button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+svg{display:block;width:100%;height:auto}
+path.cty{stroke:var(--surface);stroke-width:.7;cursor:pointer;transition:opacity .1s}
+path.cty.nodata{cursor:default}
+path.cty:hover{opacity:.78}
+path.cty.sel{stroke:var(--focus);stroke-width:2.2;paint-order:stroke}
+#legend{display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 14px;border-top:1px solid var(--rule);font-size:12.5px}
+#legend span{display:flex;align-items:center;gap:7px;color:var(--ink2)}
+#legend i{width:13px;height:13px;border-radius:3px;display:inline-block;flex:none;border:1px solid rgba(0,0,0,.09)}
+#panel{padding:18px;min-height:300px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+#panel h2{margin:0 0 2px;font-size:19px;letter-spacing:-.01em}
+.meta{color:var(--ink2);font-size:12.5px;margin-bottom:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px}
+.chip{font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--ink2)}
+.chip b{font-weight:600;color:var(--ink)}
+.empty{color:var(--ink3);font-size:14px;line-height:1.6}
+.pd{border-top:1px solid var(--rule);padding-top:14px;font-size:13px}
+.pd div{max-width:100%;overflow-wrap:anywhere}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;
+  padding:6px 10px;border-radius:7px;opacity:0;transition:opacity .08s;z-index:9;max-width:260px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{position:sticky;top:0;background:var(--panel);font-weight:600;cursor:pointer;white-space:nowrap}
+#tableWrap{max-height:70vh;overflow:auto;margin:0 24px 24px;max-width:1292px}
+footer{padding:0 24px 40px;max-width:1340px;margin:0 auto;color:var(--ink3);font-size:12.5px;line-height:1.65}
+footer b{color:var(--ink2)}
+.warn{border-left:3px solid var(--c3);padding-left:12px;margin:14px 0}
+</style>
+</head>
+<body data-palette="#007a52,#45b483,#dfa021,#c2401f">
+<header>
+  <h1>Neurodiversity Policy Atlas</h1>
+  <p class="sub">Which neurodevelopmental conditions each country's policies name, and which they leave out.
+  95 countries, 288 policy instruments. Click any country for its full list.</p>
+</header>
+
+<nav class="views" id="views"></nav>
+
+<div class="wrap">
+  <section class="card">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Find a country…" autocomplete="off" aria-label="Find a country">
+      <button id="tableBtn" aria-pressed="false">Table view</button>
+    </div>
+    <div id="mapbox"></div>
+    <div id="legend"></div>
+  </section>
+  <aside class="card" id="panel">
+    <p class="empty">Select a country on the map, or search for one.<br><br>
+    Countries in pale grey have not been researched yet — that is an absence of data, not an absence of policy.</p>
+  </aside>
+</div>
+
+<div id="tableWrap" class="card" hidden><table id="tbl"></table></div>
+
+<footer>
+  <div class="warn">
+    <b>Read this before citing the map.</b> 205 of the 288 policy records have not yet had their
+    conditions individually verified against the original instrument — mostly Europe, Africa and the
+    Americas. For those, a blank “conditions excluded” means <b>not checked</b>, not <b>nothing excluded</b>.
+    Each country panel shows its own verification status.
+  </div>
+  Boundaries: Natural Earth 1:50m Admin 0, public domain. Projection: Equal Earth (Šavrič, Patterson &amp; Jenny, 2018).
+  Condition taxonomy follows DSM-5-TR neurodevelopmental disorders and ICD-11 block 6A00–6A0Z.
+  Policy data compiled and source-verified by Farhan Peecee.
+</footer>
+
+<div id="tip" role="status"></div>
+
+<script>
+const VIEWS=[
+ {id:'cat',label:'Policy structure',field:'map_category',
+  legend:[['1 Multiple instruments naming conditions','var(--c1)','Two or more policies name a specific condition'],
+          ['2 Single instrument naming conditions','var(--c2)',''],
+          ['3 Generic disability framework only','var(--c3)','Has disability policy, names no condition'],
+          ['4 Sub-national instruments only','var(--c4)',''],
+          ['5 Nothing yet in force','var(--c5)','']]},
+ {id:'adhd',label:'ADHD',field:'adhd_status',
+  legend:[['Included','var(--c1)',''],['Not named','var(--c3)',''],
+          ['Excluded','var(--c4)',''],['Not assessed','var(--c5)','']]},
+ {id:'asd',label:'Autism',field:'asd_status',
+  legend:[['Included','var(--c1)',''],['Not named','var(--c3)',''],
+          ['Excluded','var(--c4)',''],['Not assessed','var(--c5)','']]},
+ {id:'sld',label:'Dyslexia / SLD',field:'sld_status',
+  legend:[['Included','var(--c1)',''],['Not named','var(--c3)',''],
+          ['Excluded','var(--c4)',''],['Not assessed','var(--c5)','']]},
+ {id:'ndd',label:'Conditions named',field:'n_tierA_NDD_covered',ramp:true,
+  legend:[['7 or more','#00573a',''],['5–6','#1c8a5f',''],['3–4','#5fba93',''],
+          ['1–2','#a9d9c3',''],['None named','var(--c5)','']]}
+];
+let VIEW=VIEWS[0], DATA=null, SEL=null;
+
+const RAMP=n=>n>=7?'#00573a':n>=5?'#1c8a5f':n>=3?'#5fba93':n>=1?'#a9d9c3':'var(--c5)';
+function colour(rec){
+  if(!rec) return 'var(--none)';
+  if(VIEW.ramp) return RAMP(parseInt(rec[VIEW.field]||0,10));
+  const v=(rec[VIEW.field]||'').trim();
+  if(VIEW.id==='cat'){
+    const n=v.charAt(0);
+    return n==='1'?'var(--c1)':n==='2'?'var(--c2)':n==='3'?'var(--c3)':n==='4'?'var(--c4)':n==='5'?'var(--c5)':'var(--none)';
+  }
+  return v==='Included'?'var(--c1)':v==='Excluded'?'var(--c4)':v==='Not named'?'var(--c3)':'var(--c5)';
+}
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function paint(){
+  document.querySelectorAll('path.cty').forEach(p=>{
+    p.setAttribute('fill', colour(DATA.d[p.dataset.c]));
+  });
+  const L=document.getElementById('legend');
+  L.innerHTML=VIEW.legend.map(([t,c])=>`<span><i style="background:${c}"></i>${esc(t)}</span>`).join('')
+    +`<span><i style="background:var(--none)"></i>Not yet researched</span>`;
+}
+
+function drawMap(){
+  const b=document.getElementById('mapbox');
+  b.innerHTML=`<svg viewBox="0 0 ${DATA.w} ${DATA.h}" role="img" aria-label="World map of neurodiversity policy coverage">`+
+    DATA.f.map(f=>{
+      const has=!!DATA.d[f.c];
+      return `<path class="cty${has?'':' nodata'}" data-c="${f.c}" data-n="${esc(f.n)}" d="${f.d}"><title>${esc(f.n)}</title></path>`;
+    }).join('')+`</svg>`;
+  const tip=document.getElementById('tip');
+  b.querySelectorAll('path.cty').forEach(p=>{
+    p.addEventListener('mousemove',e=>{
+      const r=DATA.d[p.dataset.c];
+      tip.innerHTML=`<b>${esc(p.dataset.n)}</b>`+(r?`<br>${esc(r[VIEW.field]||'—')}`:'<br>not yet researched');
+      tip.style.opacity=1;
+      tip.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';
+      tip.style.top=(e.clientY+16)+'px';
+    });
+    p.addEventListener('mouseleave',()=>tip.style.opacity=0);
+    p.addEventListener('click',()=>select(p.dataset.c));
+  });
+  paint();
+}
+
+function select(code){
+  const r=DATA.d[code];
+  document.querySelectorAll('path.cty.sel').forEach(p=>p.classList.remove('sel'));
+  const p=document.querySelector(`path[data-c="${code}"]`);
+  if(p){p.classList.add('sel');p.parentNode.appendChild(p);}
+  SEL=code;
+  const el=document.getElementById('panel');
+  if(!r){el.innerHTML='<p class="empty">No research recorded for this country yet.</p>';return;}
+  el.innerHTML=
+   `<h2>${esc(r.country_name)}</h2>
+    <div class="meta">${esc(r.region)} &middot; ${esc(r.n_policies)} instrument(s) &middot; last update ${esc(r.year_latest_update||'—')}</div>
+    <div class="chips">
+      <span class="chip">ADHD <b>${esc(r.adhd_status)}</b></span>
+      <span class="chip">Autism <b>${esc(r.asd_status)}</b></span>
+      <span class="chip">SLD <b>${esc(r.sld_status)}</b></span>
+      <span class="chip">${esc(r.n_tierA_NDD_covered)} conditions named</span>
+      <span class="chip">${esc(r.evidence_status)}</span>
+    </div>
+    ${r.conditions_excluded?`<div style="font-size:13px;margin-bottom:6px"><b>Excluded:</b> ${esc(r.conditions_excluded)}${r.exclusion_basis?` <span style="color:var(--ink3)">(${esc(r.exclusion_basis)})</span>`:''}</div>`:''}
+    <div class="pd">${r.policy_detail_html||'<p class="empty">No instrument detail recorded.</p>'}</div>`;
+  el.scrollTop=0;
+}
+
+function drawTable(){
+  const rows=Object.entries(DATA.d).sort((a,b)=>a[1].country_name.localeCompare(b[1].country_name));
+  document.getElementById('tbl').innerHTML=
+   `<thead><tr><th>Country</th><th>Region</th><th>Policy structure</th><th>ADHD</th><th>Autism</th>
+    <th>SLD</th><th>Named</th><th>Instruments</th><th>Evidence</th></tr></thead><tbody>`+
+   rows.map(([c,r])=>`<tr><td><b>${esc(r.country_name)}</b></td><td>${esc(r.region)}</td>
+    <td>${esc(r.map_category)}</td><td>${esc(r.adhd_status)}</td><td>${esc(r.asd_status)}</td>
+    <td>${esc(r.sld_status)}</td><td>${esc(r.n_tierA_NDD_covered)}</td><td>${esc(r.n_policies)}</td>
+    <td>${esc(r.evidence_status)}</td></tr>`).join('')+`</tbody>`;
+}
+
+fetch('data.json').then(r=>r.json()).then(d=>{
+  DATA=d;
+  const nav=document.getElementById('views');
+  nav.innerHTML=VIEWS.map((v,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${esc(v.label)}</button>`).join('');
+  nav.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b)return;
+    VIEW=VIEWS[+b.dataset.i];
+    nav.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    paint();
+  });
+  drawMap(); drawTable();
+  document.getElementById('search').addEventListener('input',e=>{
+    const q=e.target.value.trim().toLowerCase(); if(q.length<2)return;
+    const hit=Object.entries(DATA.d).find(([c,r])=>r.country_name.toLowerCase().startsWith(q))
+          || Object.entries(DATA.d).find(([c,r])=>r.country_name.toLowerCase().includes(q));
+    if(hit) select(hit[0]);
+  });
+  const tb=document.getElementById('tableBtn'), tw=document.getElementById('tableWrap');
+  tb.addEventListener('click',()=>{
+    const on=tb.getAttribute('aria-pressed')==='true';
+    tb.setAttribute('aria-pressed',!on); tw.hidden=on;
+    if(!on) tw.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+});
+</script>
+</body>
+</html>
