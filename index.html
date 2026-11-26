@@ -38,6 +38,21 @@ path.cty:hover{opacity:.78}
 path.cty.sel{stroke:var(--focus);stroke-width:2.2;paint-order:stroke}
 #legend{display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 14px;border-top:1px solid var(--rule);font-size:12.5px}
 #legend span{display:flex;align-items:center;gap:7px;color:var(--ink2)}
+#legend .lg{cursor:pointer;padding:2px 6px;margin:-2px -6px;border-radius:6px;user-select:none}
+#legend .lg:hover{background:#f0eeea}
+#legend .lg.on{background:var(--ink);color:#fff}
+#legend .clear{color:var(--ink3)}
+#legend .hint{color:var(--ink3);font-style:italic;cursor:default}
+#note{margin:0;padding:11px 14px;border-bottom:1px solid var(--rule);background:#fdf6e6;
+  font-size:12.5px;line-height:1.55;color:#6a5520}
+.aandi{border-top:1px solid var(--rule);margin-top:14px;padding-top:13px;font-size:13px}
+.ah{font-size:12px;color:var(--ink2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em}
+.ah b{text-transform:none;letter-spacing:0;color:var(--ink);font-size:13.5px}
+.ad{display:flex;align-items:center;gap:8px;padding:3px 0}
+.ad i{color:var(--ink3);font-style:normal;font-size:11.5px;margin-left:auto}
+.am{width:17px;height:17px;border-radius:4px;display:grid;place-items:center;font-size:11px;flex:none;color:#fff}
+.am.y{background:var(--c1)} .am.n{background:var(--c4)} .am.u{background:var(--c5)}
+.ab{color:var(--ink3);font-size:11.5px;margin-top:9px;line-height:1.5}
 #legend i{width:13px;height:13px;border-radius:3px;display:inline-block;flex:none;border:1px solid rgba(0,0,0,.09)}
 #panel{padding:18px;min-height:300px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
 #panel h2{margin:0 0 2px;font-size:19px;letter-spacing:-.01em}
@@ -74,6 +89,7 @@ footer b{color:var(--ink2)}
       <input id="search" type="search" placeholder="Find a country…" autocomplete="off" aria-label="Find a country">
       <button id="tableBtn" aria-pressed="false">Table view</button>
     </div>
+    <div id="note" hidden></div>
     <div id="mapbox"></div>
     <div id="legend"></div>
   </section>
@@ -116,6 +132,17 @@ const VIEWS=[
  {id:'sld',label:'Dyslexia / SLD',field:'sld_status',
   legend:[['Included','var(--c1)',''],['Not named','var(--c3)',''],
           ['Excluded','var(--c4)',''],['Not assessed','var(--c5)','']]},
+ {id:'aandi',label:'Country Ranking',field:'aandi_tier',
+  note:'<b>Read this before using the ranking.</b> 60 of 95 countries show as <i>Not assessed</i> because '+
+       'sector coverage has not yet been recorded for their instruments \u2014 not because they lack policy. '+
+       'Germany, Denmark and Norway each have several instruments on file and still cannot be scored. '+
+       'Of the 35 countries that do receive a tier, 25 are Asian, because the Asian set is the only one '+
+       'verified in depth so far. <b>This map shows where the research has reached, not where policy is strongest.</b>',
+  legend:[['4 Comprehensive policy framework','var(--c1)',''],
+          ['3 Partial policy integration','var(--c2)',''],
+          ['1-2 Emerging','var(--c3)',''],
+          ['0 No policy found','var(--c4)',''],
+          ['Not assessed','var(--c5)','']]},
  {id:'ndd',label:'Conditions named',field:'n_tierA_NDD_covered',ramp:true,
   legend:[['7 or more','#00573a',''],['5–6','#1c8a5f',''],['3–4','#5fba93',''],
           ['1–2','#a9d9c3',''],['None named','var(--c5)','']]}
@@ -131,17 +158,38 @@ function colour(rec){
     const n=v.charAt(0);
     return n==='1'?'var(--c1)':n==='2'?'var(--c2)':n==='3'?'var(--c3)':n==='4'?'var(--c4)':n==='5'?'var(--c5)':'var(--none)';
   }
+  if(VIEW.id==='aandi'){
+    const n=v.charAt(0);
+    return n==='4'?'var(--c1)':n==='3'?'var(--c2)':n==='1'?'var(--c3)':n==='0'?'var(--c4)':'var(--c5)';
+  }
   return v==='Included'?'var(--c1)':v==='Excluded'?'var(--c4)':v==='Not named'?'var(--c3)':'var(--c5)';
 }
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+let FILTER=null;
+function bandOf(rec){
+  if(!rec) return '__none';
+  if(VIEW.ramp){const n=parseInt(rec[VIEW.field]||0,10);
+    return n>=7?'7 or more':n>=5?'5\u20136':n>=3?'3\u20134':n>=1?'1\u20132':'None named';}
+  const v=(rec[VIEW.field]||'').trim();
+  const m=VIEW.legend.find(([t])=>t===v || t.charAt(0)===v.charAt(0));
+  return m?m[0]:'__none';
+}
 function paint(){
   document.querySelectorAll('path.cty').forEach(p=>{
-    p.setAttribute('fill', colour(DATA.d[p.dataset.c]));
+    const rec=DATA.d[p.dataset.c];
+    p.setAttribute('fill', colour(rec));
+    const off = FILTER && bandOf(rec)!==FILTER;
+    p.style.opacity = off ? .12 : 1;
   });
   const L=document.getElementById('legend');
-  L.innerHTML=VIEW.legend.map(([t,c])=>`<span><i style="background:${c}"></i>${esc(t)}</span>`).join('')
-    +`<span><i style="background:var(--none)"></i>Not yet researched</span>`;
+  L.innerHTML=VIEW.legend.map(([t,c])=>
+     `<span class="lg${FILTER===t?' on':''}" data-band="${esc(t)}" role="button" tabindex="0"><i style="background:${c}"></i>${esc(t)}</span>`
+   ).join('')+`<span class="lg${FILTER==='__none'?' on':''}" data-band="__none" role="button" tabindex="0"><i style="background:var(--none)"></i>Not yet researched</span>`
+    +(FILTER?`<span class="lg clear" data-band="">\u2715 clear filter</span>`:`<span class="hint">click a colour to filter</span>`);
+  const N=document.getElementById('note');
+  if(VIEW.note){N.innerHTML=VIEW.note;N.hidden=false;}else{N.hidden=true;}
+  drawTable();
 }
 
 function drawMap(){
@@ -185,18 +233,28 @@ function select(code){
       <span class="chip">${esc(r.evidence_status)}</span>
     </div>
     ${r.conditions_excluded?`<div style="font-size:13px;margin-bottom:6px"><b>Excluded:</b> ${esc(r.conditions_excluded)}${r.exclusion_basis?` <span style="color:var(--ink3)">(${esc(r.exclusion_basis)})</span>`:''}</div>`:''}
+    <div class="aandi">
+      <div class="ah">Country ranking &mdash; <b>${esc(r.aandi_tier)}</b>${r.aandi_score?` (${esc(r.aandi_score)}/4)`:''}</div>
+      ${['Legal recognition','National strategy','Employment','Healthcare']
+        .map((n,i)=>{const v=[r.aandi_d1_legal,r.aandi_d2_strategy,r.aandi_d3_employment,r.aandi_d4_healthcare][i];
+          const m=v==='Yes'?'\u2713':v==='No'?'\u2715':'\u2013';
+          const cl=v==='Yes'?'y':v==='No'?'n':'u';
+          return `<div class="ad"><span class="am ${cl}">${m}</span>${esc(n)} <i>${esc(v)}</i></div>`}).join('')}
+      <div class="ab">${esc(r.aandi_basis)}</div>
+    </div>
     <div class="pd">${r.policy_detail_html||'<p class="empty">No instrument detail recorded.</p>'}</div>`;
   el.scrollTop=0;
 }
 
 function drawTable(){
-  const rows=Object.entries(DATA.d).sort((a,b)=>a[1].country_name.localeCompare(b[1].country_name));
+  let rows=Object.entries(DATA.d).sort((a,b)=>a[1].country_name.localeCompare(b[1].country_name));
+  if(FILTER) rows=rows.filter(([c,r])=>bandOf(r)===FILTER);
   document.getElementById('tbl').innerHTML=
    `<thead><tr><th>Country</th><th>Region</th><th>Policy structure</th><th>ADHD</th><th>Autism</th>
-    <th>SLD</th><th>Named</th><th>Instruments</th><th>Evidence</th></tr></thead><tbody>`+
+    <th>SLD</th><th>Country ranking</th><th>Instruments</th><th>Evidence</th></tr></thead><tbody>`+
    rows.map(([c,r])=>`<tr><td><b>${esc(r.country_name)}</b></td><td>${esc(r.region)}</td>
     <td>${esc(r.map_category)}</td><td>${esc(r.adhd_status)}</td><td>${esc(r.asd_status)}</td>
-    <td>${esc(r.sld_status)}</td><td>${esc(r.n_tierA_NDD_covered)}</td><td>${esc(r.n_policies)}</td>
+    <td>${esc(r.sld_status)}</td><td>${esc(r.aandi_tier)}</td><td>${esc(r.n_policies)}</td>
     <td>${esc(r.evidence_status)}</td></tr>`).join('')+`</tbody>`;
 }
 
@@ -210,7 +268,13 @@ fetch('data.json').then(r=>r.json()).then(d=>{
     nav.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
     paint();
   });
-  drawMap(); drawTable();
+  drawMap();
+  document.getElementById('legend').addEventListener('click',e=>{
+    const s=e.target.closest('.lg'); if(!s)return;
+    const b=s.dataset.band;
+    FILTER = (b==='' || FILTER===b) ? null : b;
+    paint();
+  });
   document.getElementById('search').addEventListener('input',e=>{
     const q=e.target.value.trim().toLowerCase(); if(q.length<2)return;
     const hit=Object.entries(DATA.d).find(([c,r])=>r.country_name.toLowerCase().startsWith(q))
