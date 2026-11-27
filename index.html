@@ -132,6 +132,17 @@ const VIEWS=[
  {id:'sld',label:'Dyslexia / SLD',field:'sld_status',
   legend:[['Included','var(--c1)',''],['Not named','var(--c3)',''],
           ['Excluded','var(--c4)',''],['Not assessed','var(--c5)','']]},
+ {id:'prim',label:'Primary education',field:'sector_primary_status',
+  legend:[['Covered','var(--c1)',''],['Not covered','var(--c4)',''],['Not assessed','var(--c5)','']]},
+ {id:'high',label:'Higher education',field:'sector_higher_status',
+  note:'<b>The lifecourse cliff.</b> Of the 35 countries whose instruments carry sector detail, primary '+
+       'education is covered in 29 and the workplace in 20 \u2014 but higher education in only <b>7</b>: '+
+       'Greece, India, Italy, Panama, the Philippines, Qatar and Thailand. Support that exists for children '+
+       'largely stops at the school gate. The 60 countries shown as <i>Not assessed</i> have no sector '+
+       'detail recorded yet, so they are absent from this count rather than scoring zero.',
+  legend:[['Covered','var(--c1)',''],['Not covered','var(--c4)',''],['Not assessed','var(--c5)','']]},
+ {id:'work',label:'Workplace',field:'sector_workplace_status',
+  legend:[['Covered','var(--c1)',''],['Not covered','var(--c4)',''],['Not assessed','var(--c5)','']]},
  {id:'aandi',label:'Country Ranking',field:'aandi_tier',
   note:'<b>Read this before using the ranking.</b> 60 of 95 countries show as <i>Not assessed</i> because '+
        'sector coverage has not yet been recorded for their instruments \u2014 not because they lack policy. '+
@@ -162,6 +173,8 @@ function colour(rec){
     const n=v.charAt(0);
     return n==='4'?'var(--c1)':n==='3'?'var(--c2)':n==='1'?'var(--c3)':n==='0'?'var(--c4)':'var(--c5)';
   }
+  if(v==='Covered') return 'var(--c1)';
+  if(v==='Not covered') return 'var(--c4)';
   return v==='Included'?'var(--c1)':v==='Excluded'?'var(--c4)':v==='Not named'?'var(--c3)':'var(--c5)';
 }
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -232,6 +245,11 @@ function select(code){
       <span class="chip">${esc(r.n_tierA_NDD_covered)} conditions named</span>
       <span class="chip">${esc(r.evidence_status)}</span>
     </div>
+    <div class="chips" style="margin-top:-8px">
+      <span class="chip">Primary ed. <b>${esc(r.sector_primary_status)}</b></span>
+      <span class="chip">Higher ed. <b>${esc(r.sector_higher_status)}</b></span>
+      <span class="chip">Workplace <b>${esc(r.sector_workplace_status)}</b></span>
+    </div>
     ${r.conditions_excluded?`<div style="font-size:13px;margin-bottom:6px"><b>Excluded:</b> ${esc(r.conditions_excluded)}${r.exclusion_basis?` <span style="color:var(--ink3)">(${esc(r.exclusion_basis)})</span>`:''}</div>`:''}
     <div class="aandi">
       <div class="ah">Country ranking &mdash; <b>${esc(r.aandi_tier)}</b>${r.aandi_score?` (${esc(r.aandi_score)}/4)`:''}</div>
@@ -254,7 +272,9 @@ function drawTable(){
     <th>SLD</th><th>Country ranking</th><th>Instruments</th><th>Evidence</th></tr></thead><tbody>`+
    rows.map(([c,r])=>`<tr><td><b>${esc(r.country_name)}</b></td><td>${esc(r.region)}</td>
     <td>${esc(r.map_category)}</td><td>${esc(r.adhd_status)}</td><td>${esc(r.asd_status)}</td>
-    <td>${esc(r.sld_status)}</td><td>${esc(r.aandi_tier)}</td><td>${esc(r.n_policies)}</td>
+    <td>${esc(r.sld_status)}</td><td>${esc(r.sector_primary_status)}</td>
+    <td>${esc(r.sector_higher_status)}</td><td>${esc(r.sector_workplace_status)}</td>
+    <td>${esc(r.aandi_tier)}</td><td>${esc(r.n_policies)}</td>
     <td>${esc(r.evidence_status)}</td></tr>`).join('')+`</tbody>`;
 }
 

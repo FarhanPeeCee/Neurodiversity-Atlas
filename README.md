@@ -24,6 +24,7 @@ Six views, switchable at the top of the map:
 |---|---|
 | Policy structure | How many instruments name a condition, and at what level of government |
 | ADHD / Autism / Dyslexia–SLD | Whether each condition is included, excluded, not named, or not assessed |
+| Primary education / Higher education / Workplace | Whether a country's instruments reach that sector |
 | Conditions named | How many distinct neurodevelopmental conditions appear across a country's instruments |
 | Country Ranking | A four-dimension composite score (see below) |
 
@@ -54,6 +55,10 @@ The two-table structure is deliberate. A country-level summary can describe cond
 4. **Healthcare** — provision covering healthcare
 
 Scores map to tiers: 4 = Comprehensive policy framework, 3 = Partial policy integration, 1–2 = Emerging, 0 = No policy found.
+
+**Sector coverage** is recorded per instrument and rolled up per country as three tri-state fields — `Covered`, `Not covered`, `Not assessed`. The third value matters: 60 of 95 countries have no sector detail recorded for any instrument, and they are absent from the counts rather than scoring zero.
+
+Among the 35 countries that do carry sector detail, primary education is covered in 29 and the workplace in 20, but **higher education in only 7** — Greece, India, Italy, Panama, the Philippines, Qatar and Thailand. Provision that exists for children largely stops at the end of schooling.
 
 **Boundaries** are Natural Earth 1:50m Admin 0 (public domain), projected to Equal Earth (Šavrič, Patterson & Jenny, 2018).
 
